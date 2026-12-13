@@ -52,7 +52,7 @@ cargo build --release
 
 ### Nhiều tài khoản
 
-Mỗi tài khoản một file env và một thư mục `DATA_DIR` riêng, chạy mỗi tài khoản một tiến trình hoặc một service trong compose (mỗi service có `env_file` và volume `data` riêng).
+Mỗi tài khoản một file env và một thư mục `DATA_DIR` riêng, chạy mỗi tài khoản một tiến trình hoặc một service trong compose (mỗi service có `env_file` và volume `data` riêng). Đặt `ACCOUNT_NAME` khác nhau trong từng file env để tin Telegram ghi rõ máy được tạo cho tài khoản nào.
 
 ## Biến môi trường
 
@@ -75,6 +75,7 @@ Mỗi tài khoản một file env và một thư mục `DATA_DIR` riêng, chạy
 | `CACHE_AVAILABILITY_DOMAINS` | | tắt | `1` để lưu danh sách AD vào `state.json` |
 | `OCI_BOOT_VOLUME_SIZE_IN_GBS` | | | Dung lượng boot volume (50–200 với ARM) |
 | `OCI_BOOT_VOLUME_ID` | | | Dùng boot volume có sẵn thay image. Phải đặt đúng 1 AD, không dùng chung với `OCI_BOOT_VOLUME_SIZE_IN_GBS` |
+| `ACCOUNT_NAME` | | tên file env | Tên tài khoản hiện trong tin Telegram và log. Để trống thì lấy đuôi file env truyền vào (`.env.acc1` → `acc1`); chạy bằng `.env` mặc định thì không hiện |
 | `TELEGRAM_BOT_API_KEY` | | | Token bot Telegram |
 | `TELEGRAM_USER_ID` | | | Chat ID nhận tin |
 | `TOO_MANY_REQUESTS_TIME_WAIT` | | `60` | Thời gian chờ đầu tiên khi bị 429 (giây) |

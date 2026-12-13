@@ -3,6 +3,8 @@ use crate::util::{env, env_u64, fatal};
 use serde_json::{json, Value};
 
 pub struct Cfg {
+    /// Tên tài khoản hiển thị trong tin Telegram và log (rỗng thì không hiện)
+    pub account: String,
     pub region: String,
     pub tenancy: String,
     pub user: String,
@@ -45,11 +47,20 @@ fn source_details(image: &str, boot_size: &str, boot_id: &str, ads: &[String]) -
     }
 }
 
+/// ACCOUNT_NAME, or else the env file's suffix (`.env.acc1` -> `acc1`) when one was passed as argument.
+fn account_name(explicit: &str, env_file: Option<&str>) -> String {
+    if !explicit.is_empty() {
+        return explicit.to_string();
+    }
+    let file = env_file.and_then(|f| std::path::Path::new(f).file_name()?.to_str()).unwrap_or_default();
+    file.strip_prefix(".env.").unwrap_or_default().to_string()
+}
+
 fn parse_ads(s: &str) -> Vec<String> {
     s.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
 }
 
-pub fn load() -> Cfg {
+pub fn load(env_file: Option<&str>) -> Cfg {
     for k in ["OCI_REGION", "OCI_USER_ID", "OCI_TENANCY_ID", "OCI_KEY_FINGERPRINT", "OCI_PRIVATE_KEY_FILENAME", "OCI_SUBNET_ID"] {
         if env(k).is_empty() {
             fatal(format!("thiếu {k}"));
@@ -59,6 +70,7 @@ pub fn load() -> Cfg {
     let source_details = source_details(&env("OCI_IMAGE_ID"), &env("OCI_BOOT_VOLUME_SIZE_IN_GBS"), &env("OCI_BOOT_VOLUME_ID"), &ads)
         .unwrap_or_else(|e| fatal(e));
     Cfg {
+        account: account_name(&env("ACCOUNT_NAME"), env_file),
         region: env("OCI_REGION"),
         tenancy: env("OCI_TENANCY_ID"),
         user: env("OCI_USER_ID"),
@@ -102,6 +114,14 @@ mod tests {
         assert!(source_details("img", "", "bv", &[]).is_err());
         assert!(source_details("", "", "", &[]).is_err());
         assert!(source_details("", "50", "", &[]).is_err());
+    }
+
+    #[test]
+    fn account_name_fallback() {
+        assert_eq!(account_name("Acc A", Some(".env.acc1")), "Acc A");
+        assert_eq!(account_name("", Some("/cfg/.env.acc1")), "acc1");
+        assert_eq!(account_name("", Some(".env")), "");
+        assert_eq!(account_name("", None), "");
     }
 
     #[test]

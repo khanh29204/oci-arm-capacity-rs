@@ -29,9 +29,10 @@ async fn read_private_key(http: &reqwest::Client, src: &str) -> String {
 #[tokio::main]
 async fn main() {
     // Optional env file argument (multi-account), same as `php index.php .env.acc1`.
-    match std::env::args().nth(1) {
+    let env_file = std::env::args().nth(1);
+    match &env_file {
         Some(f) => {
-            dotenvy::from_filename(&f).unwrap_or_else(|e| fatal(format!("không đọc được {f}: {e}")));
+            dotenvy::from_filename(f).unwrap_or_else(|e| fatal(format!("không đọc được {f}: {e}")));
         }
         None => {
             dotenvy::dotenv().ok();
@@ -46,11 +47,14 @@ async fn main() {
         std::process::exit(0);
     });
 
-    let cfg = config::load();
+    let cfg = config::load(env_file.as_deref());
     let http = reqwest::Client::builder().timeout(Duration::from_secs(30)).build().unwrap();
     let pem = read_private_key(&http, &cfg.key_src).await;
     let oci = Oci::new(http.clone(), &cfg.tenancy, &cfg.user, &cfg.fingerprint, &pem, &cfg.region).unwrap_or_else(|e| fatal(e));
     let mut st = Store::load();
+    if !cfg.account.is_empty() {
+        log!("👤 Tài khoản: {}", cfg.account);
+    }
     log!("▶️ Bắt đầu: {} · {} OCPU · {} GB · tối đa {} máy · region {}", cfg.shape, cfg.ocpus, cfg.memory, cfg.max_instances, cfg.region);
 
     loop {

@@ -20,6 +20,7 @@ pub fn success_message(cfg: &Cfg, c: &Created) -> String {
     let ocid = c.inst["id"].as_str().unwrap_or_default();
     format!(
         "✅ <b>Tạo máy Oracle Cloud thành công!</b>\n\n\
+         {}\
          🖥 <b>Tên:</b> {}\n\
          📦 <b>Cấu hình:</b> {} · {} OCPU · {} GB RAM\n\
          🌍 <b>Region:</b> {}\n\
@@ -30,6 +31,7 @@ pub fn success_message(cfg: &Cfg, c: &Created) -> String {
          🆔 <code>{}</code>\n\n\
          🔗 <a href=\"https://cloud.oracle.com/compute/instances/{}?region={}\">Mở trên Oracle Console</a>\n\
          ℹ️ Máy chưa có IP public: vào Attached VNICs → IPv4 Addresses để gán.",
+        if cfg.account.is_empty() { String::new() } else { format!("👤 <b>Tài khoản:</b> {}\n", esc(&cfg.account)) },
         esc(c.inst["displayName"].as_str().unwrap_or(c.fallback_name)),
         esc(&cfg.shape),
         cfg.ocpus,
