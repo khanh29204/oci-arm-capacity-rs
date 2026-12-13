@@ -19,19 +19,19 @@ pub struct Created<'a> {
 pub fn success_message(cfg: &Cfg, c: &Created) -> String {
     let ocid = c.inst["id"].as_str().unwrap_or_default();
     format!(
-        "✅ <b>Tạo máy Oracle Cloud thành công!</b>\n\n\
+        "<b>Tạo máy Oracle Cloud thành công</b>\n\n\
          {}\
-         🖥 <b>Tên:</b> {}\n\
-         📦 <b>Cấu hình:</b> {} · {} OCPU · {} GB RAM\n\
-         🌍 <b>Region:</b> {}\n\
-         📍 <b>AD:</b> {}\n\
-         ⚙️ <b>Trạng thái:</b> {}\n\
-         📊 <b>Số máy:</b> {}/{}\n\
-         🔁 <b>Số lần thử:</b> {} trong {}\n\
-         🆔 <code>{}</code>\n\n\
-         🔗 <a href=\"https://cloud.oracle.com/compute/instances/{}?region={}\">Mở trên Oracle Console</a>\n\
-         ℹ️ Máy chưa có IP public: vào Attached VNICs → IPv4 Addresses để gán.",
-        if cfg.account.is_empty() { String::new() } else { format!("👤 <b>Tài khoản:</b> {}\n", esc(&cfg.account)) },
+         <b>Tên:</b> {}\n\
+         <b>Cấu hình:</b> {} · {} OCPU · {} GB RAM\n\
+         <b>Region:</b> {}\n\
+         <b>AD:</b> {}\n\
+         <b>Trạng thái:</b> {}\n\
+         <b>Số máy:</b> {}/{}\n\
+         <b>Số lần thử:</b> {} trong {}\n\
+         <b>OCID:</b> <code>{}</code>\n\n\
+         <a href=\"https://cloud.oracle.com/compute/instances/{}?region={}\">Mở trên Oracle Console</a>\n\
+         Máy chưa có IP public: vào Attached VNICs, mục IPv4 Addresses để gán.",
+        if cfg.account.is_empty() { String::new() } else { format!("<b>Tài khoản:</b> {}\n", esc(&cfg.account)) },
         esc(c.inst["displayName"].as_str().unwrap_or(c.fallback_name)),
         esc(&cfg.shape),
         cfg.ocpus,
@@ -57,9 +57,9 @@ pub async fn send(http: &reqwest::Client, cfg: &Cfg, text: &str) {
     let body = json!({ "chat_id": cfg.tg_chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": true });
     for _ in 0..3 {
         match http.post(&url).json(&body).send().await {
-            Ok(r) if r.status().is_success() => return log!("📨 Đã gửi thông báo Telegram"),
-            Ok(r) => log!("⚠️ Telegram trả lỗi {}: {}", r.status(), r.text().await.unwrap_or_default()),
-            Err(e) => log!("⚠️ Gửi Telegram thất bại: {e}"),
+            Ok(r) if r.status().is_success() => return info!("Telegram notification sent"),
+            Ok(r) => warn!("Telegram API error", status = r.status().as_u16(), body = r.text().await.unwrap_or_default()),
+            Err(e) => warn!("Telegram request failed", error = e),
         }
         sleep(5).await;
     }

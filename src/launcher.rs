@@ -72,10 +72,17 @@ pub async fn attempt(http: &reqwest::Client, oci: &Oci, cfg: &Cfg, st: &mut Stor
         }
         let name = format!("instance-{}", chrono::Local::now().format("%Y%m%d-%H%M"));
         st.s.attempts += 1;
-        log!("🚀 Lần thử #{}: tạo {} ({} OCPU/{} GB) tại {ad}", st.s.attempts, cfg.shape, cfg.ocpus, cfg.memory);
+        info!("Launching instance", attempt = st.s.attempts, ad = ad, shape = cfg.shape, ocpus = cfg.ocpus, memory_gb = cfg.memory);
         match oci.call(Method::POST, "iaas", "/instances/", &[], Some(&launch_body(cfg, &name, ad))).await {
             Ok(inst) => {
-                log!("✅ Tạo thành công: {}", serde_json::to_string_pretty(&inst).unwrap_or_default());
+                info!(
+                    "Instance created",
+                    name = inst["displayName"].as_str().unwrap_or(&name),
+                    id = inst["id"].as_str().unwrap_or_default(),
+                    state = inst["lifecycleState"].as_str().unwrap_or_default(),
+                    ad = ad,
+                    attempts = st.s.attempts,
+                );
                 let msg = telegram::success_message(
                     cfg,
                     &telegram::Created {
@@ -93,7 +100,7 @@ pub async fn attempt(http: &reqwest::Client, oci: &Oci, cfg: &Cfg, st: &mut Stor
                 telegram::send(http, cfg, &msg).await;
                 return Ok(Outcome::Created);
             }
-            Err(e) if e.is_out_of_capacity() => log!("😴 {ad}: hết capacity"),
+            Err(e) if e.is_out_of_capacity() => info!("Out of capacity", ad = ad),
             Err(e) => return Err(e),
         }
     }
