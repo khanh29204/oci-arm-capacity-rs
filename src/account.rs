@@ -16,7 +16,7 @@ pub async fn resolve(oci: &Oci, cfg: &Cfg) -> String {
                     return name.to_string();
                 }
             }
-            Err(e) => log!("⚠️ Không lấy được tên tài khoản từ {path}: {e}"),
+            Err(e) => warn!("Could not read account name", path = path, error = e),
         }
     }
     cfg.account_fallback.clone()

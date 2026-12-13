@@ -58,14 +58,14 @@ Mỗi tài khoản một file env và một thư mục `DATA_DIR` riêng, chạy
 
 | Biến | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| `OCI_REGION` | ✔ | | Region, ví dụ `ap-singapore-1` |
-| `OCI_USER_ID` | ✔ | | OCID user |
-| `OCI_TENANCY_ID` | ✔ | | OCID tenancy (cũng dùng làm compartment) |
-| `OCI_KEY_FINGERPRINT` | ✔ | | Fingerprint của API key |
-| `OCI_PRIVATE_KEY_FILENAME` | ✔ | | Đường dẫn file `.pem` hoặc URL http(s). Compose tự đặt `/oci/api_key.pem` |
+| `OCI_REGION` | Có | | Region, ví dụ `ap-singapore-1` |
+| `OCI_USER_ID` | Có | | OCID user |
+| `OCI_TENANCY_ID` | Có | | OCID tenancy (cũng dùng làm compartment) |
+| `OCI_KEY_FINGERPRINT` | Có | | Fingerprint của API key |
+| `OCI_PRIVATE_KEY_FILENAME` | Có | | Đường dẫn file `.pem` hoặc URL http(s). Compose tự đặt `/oci/api_key.pem` |
 | `OCI_PRIVATE_KEY_FILENAME_HOST` | compose | | Đường dẫn `.pem` trên host để mount vào container |
-| `OCI_SUBNET_ID` | ✔ | | OCID subnet |
-| `OCI_IMAGE_ID` | ✔* | | OCID image. *Không cần nếu dùng `OCI_BOOT_VOLUME_ID` |
+| `OCI_SUBNET_ID` | Có | | OCID subnet |
+| `OCI_IMAGE_ID` | Có* | | OCID image. *Không cần nếu dùng `OCI_BOOT_VOLUME_ID` |
 | `OCI_SSH_PUBLIC_KEY` | | | Nội dung SSH public key, một dòng |
 | `OCI_SHAPE` | | `VM.Standard.A1.Flex` | Shape máy |
 | `OCI_OCPUS` | | `4` | Số OCPU |
@@ -108,6 +108,19 @@ Với mặc định: 60s → 2 phút → 4 phút → 8 phút → … → tối �
 Thời điểm hết chờ được lưu vào `state.json`, nên container restart giữa chừng vẫn chờ nốt phần còn lại thay vì gọi Oracle ngay.
 
 ### Thoát chương trình
+
+### Định dạng log
+
+Mỗi sự kiện một dòng: thời gian (ISO 8601, theo `TZ`), mức độ (`INFO`, `WARN`, `ERROR`), nội dung và các trường `key=value`. `INFO` ra stdout, `WARN`/`ERROR` ra stderr.
+
+```
+2026-12-13T16:03:00.123+07:00 INFO  Started account=mytenancy region=ap-singapore-1 shape=VM.Standard.A1.Flex ocpus=4 memory_gb=24 max_instances=1
+2026-12-13T16:03:01.456+07:00 INFO  Launching instance attempt=1 ad=xyz:AP-SINGAPORE-1-AD-1 shape=VM.Standard.A1.Flex ocpus=4 memory_gb=24
+2026-12-13T16:03:02.789+07:00 INFO  Out of capacity ad=xyz:AP-SINGAPORE-1-AD-1
+2026-12-13T16:04:03.012+07:00 WARN  Rate limited by OCI streak=1 wait_s=63 detail="Too many requests for the user"
+```
+
+Lọc nhanh: `docker compose logs -f | grep -E "WARN|ERROR"`.
 
 Thiếu biến bắt buộc, private key sai định dạng hoặc cấu hình boot volume sai: chương trình thoát với mã 1. Các lỗi khi gọi API (mạng, 4xx, 5xx không phải hết capacity) chỉ ghi log rồi chờ `ERROR_INTERVAL`, nên cần xem log nếu chạy lâu mà không thấy tạo được máy.
 

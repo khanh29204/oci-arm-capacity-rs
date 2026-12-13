@@ -14,7 +14,7 @@ pub fn now() -> u64 {
 }
 
 pub fn fatal(msg: impl std::fmt::Display) -> ! {
-    log!("❌ Lỗi cấu hình: {msg}");
+    error!("Invalid configuration", error = msg);
     std::process::exit(1);
 }
 

@@ -38,7 +38,7 @@ impl Store {
         let tmp = self.path.with_extension("json.tmp");
         let res = std::fs::write(&tmp, serde_json::to_vec_pretty(&self.s).unwrap()).and_then(|_| std::fs::rename(&tmp, &self.path));
         if let Err(e) = res {
-            log!("⚠️ Không ghi được {}: {e}", self.path.display());
+            error!("Could not write state file", path = self.path.display(), error = e);
         }
     }
 }
