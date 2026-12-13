@@ -116,4 +116,4 @@ Máy được tạo **không có IP public** (giống bản PHP). Vào Console �
 
 ## Build image
 
-Workflow `.github/workflows/docker-publish.yml` build image `linux/amd64` và `linux/arm64` rồi đẩy lên `ghcr.io/khanh29204/oci-arm-capacity-rs` khi push lên `main` hoặc tag `v*`. Pull request chỉ build, không đẩy. Bản arm64 build qua QEMU nên mất khá lâu.
+Workflow `.github/workflows/docker-publish.yml` chỉ chạy khi `main` có thay đổi ở code, `Cargo.*`, `Dockerfile` hoặc chính workflow (sửa README hay nhánh khác thì không build). Hai bản `linux/amd64` và `linux/arm64` build song song trên runner thật của từng kiến trúc (arm64 dùng `ubuntu-24.04-arm`, cần repo public), mỗi bản có cache riêng, rồi gộp thành một image multi-arch trên `ghcr.io/khanh29204/oci-arm-capacity-rs` với tag `latest`, `main` và `sha-xxxxxxx`. Có thể chạy tay bằng nút Run workflow.

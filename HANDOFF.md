@@ -45,3 +45,12 @@ Code gốc nằm trên branch `claude/brave-albattani-dd0s9e`; phần Docker/REA
 ## Ghi chú
 - Mạng tạo máy để `assignPublicIp: false`, giống bản PHP.
 - Người dùng có hỏi phiên này chạy trên "Claude thường hay duet". Claude không biết "duet" là gì nên đã hỏi lại, người dùng chưa trả lời.
+
+## Phiên 2026-12-13 (2): chia module, workflow, so với PHP
+- Đã tạo `main` từ commit Rust port (77f1111) và mở PR #1 từ `claude/project-thread-36hhld`.
+- Chia `src/main.rs` thành: `main.rs` (vòng lặp), `config.rs` (đọc/kiểm tra env), `launcher.rs` (đếm máy, AD, LaunchInstance), `state.rs` (state.json), `telegram.rs` (tin nhắn), `util.rs` (env, backoff, jitter), `oci.rs` (ký request). 7 unit test, clippy sạch.
+- Dockerfile build native (không QEMU), copy cert/zoneinfo từ stage build.
+- Workflow: chỉ chạy khi push `main` có đổi `src/**`, `Cargo.*`, `Dockerfile`, `.dockerignore` hoặc workflow; build amd64 (`ubuntu-latest`) và arm64 (`ubuntu-24.04-arm`) song song, cache GHA riêng từng arch, push theo digest rồi job `merge` gộp manifest multi-arch (tag `latest`, `main`, `sha-…`). Không chạy cho PR, không chạy cho tag.
+- Runner `ubuntu-24.04-arm` cần repo public. Người dùng định chuyển repo sang public.
+- So với bản PHP: không thiếu tính năng nào (body LaunchInstance giống, chỉ bỏ `definedTags`/`freeformTags` rỗng).
+

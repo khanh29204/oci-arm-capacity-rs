@@ -120,3 +120,14 @@ impl Oci {
         Err(ApiError::Http { status, code, message })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn out_of_capacity_only_on_500() {
+        assert!(ApiError::Http { status: 500, code: "InternalError".into(), message: "Out of host capacity.".into() }.is_out_of_capacity());
+        assert!(!ApiError::Http { status: 400, code: "x".into(), message: "Out of host capacity.".into() }.is_out_of_capacity());
+    }
+}
