@@ -3,8 +3,10 @@ use crate::util::{env, env_u64, fatal};
 use serde_json::{json, Value};
 
 pub struct Cfg {
-    /// Tên tài khoản hiển thị trong tin Telegram và log (rỗng thì không hiện)
+    /// ACCOUNT_NAME if set. Otherwise main fills it from the OCI API (tenancy name), see `account::resolve`.
     pub account: String,
+    /// Used only when the OCI API can't give a name: `.env.acc1` -> `acc1`
+    pub account_fallback: String,
     pub region: String,
     pub tenancy: String,
     pub user: String,
@@ -47,11 +49,8 @@ fn source_details(image: &str, boot_size: &str, boot_id: &str, ads: &[String]) -
     }
 }
 
-/// ACCOUNT_NAME, or else the env file's suffix (`.env.acc1` -> `acc1`) when one was passed as argument.
-fn account_name(explicit: &str, env_file: Option<&str>) -> String {
-    if !explicit.is_empty() {
-        return explicit.to_string();
-    }
+/// The env file's suffix (`.env.acc1` -> `acc1`) when one was passed as argument.
+fn env_file_suffix(env_file: Option<&str>) -> String {
     let file = env_file.and_then(|f| std::path::Path::new(f).file_name()?.to_str()).unwrap_or_default();
     file.strip_prefix(".env.").unwrap_or_default().to_string()
 }
@@ -70,7 +69,8 @@ pub fn load(env_file: Option<&str>) -> Cfg {
     let source_details = source_details(&env("OCI_IMAGE_ID"), &env("OCI_BOOT_VOLUME_SIZE_IN_GBS"), &env("OCI_BOOT_VOLUME_ID"), &ads)
         .unwrap_or_else(|e| fatal(e));
     Cfg {
-        account: account_name(&env("ACCOUNT_NAME"), env_file),
+        account: env("ACCOUNT_NAME"),
+        account_fallback: env_file_suffix(env_file),
         region: env("OCI_REGION"),
         tenancy: env("OCI_TENANCY_ID"),
         user: env("OCI_USER_ID"),
@@ -117,11 +117,10 @@ mod tests {
     }
 
     #[test]
-    fn account_name_fallback() {
-        assert_eq!(account_name("Acc A", Some(".env.acc1")), "Acc A");
-        assert_eq!(account_name("", Some("/cfg/.env.acc1")), "acc1");
-        assert_eq!(account_name("", Some(".env")), "");
-        assert_eq!(account_name("", None), "");
+    fn env_file_suffix_fallback() {
+        assert_eq!(env_file_suffix(Some("/cfg/.env.acc1")), "acc1");
+        assert_eq!(env_file_suffix(Some(".env")), "");
+        assert_eq!(env_file_suffix(None), "");
     }
 
     #[test]

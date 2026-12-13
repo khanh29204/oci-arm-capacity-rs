@@ -2,6 +2,7 @@ macro_rules! log {
     ($($t:tt)*) => { println!("[{}] {}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S"), format!($($t)*)) };
 }
 
+mod account;
 mod config;
 mod launcher;
 mod oci;
@@ -47,10 +48,11 @@ async fn main() {
         std::process::exit(0);
     });
 
-    let cfg = config::load(env_file.as_deref());
+    let mut cfg = config::load(env_file.as_deref());
     let http = reqwest::Client::builder().timeout(Duration::from_secs(30)).build().unwrap();
     let pem = read_private_key(&http, &cfg.key_src).await;
     let oci = Oci::new(http.clone(), &cfg.tenancy, &cfg.user, &cfg.fingerprint, &pem, &cfg.region).unwrap_or_else(|e| fatal(e));
+    cfg.account = account::resolve(&oci, &cfg).await;
     let mut st = Store::load();
     if !cfg.account.is_empty() {
         log!("👤 Tài khoản: {}", cfg.account);
