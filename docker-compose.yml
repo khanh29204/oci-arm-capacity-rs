@@ -1,0 +1,16 @@
+services:
+  oci-arm-vm:
+    image: ghcr.io/khanh29204/oci-arm-capacity-rs:latest
+    # Hoặc tự build: bỏ comment dòng dưới và chạy `docker compose up -d --build`
+    # build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      OCI_PRIVATE_KEY_FILENAME: /oci/api_key.pem
+      DATA_DIR: /data
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ${OCI_PRIVATE_KEY_FILENAME_HOST:?Đặt OCI_PRIVATE_KEY_FILENAME_HOST trong .env}:/oci/api_key.pem:ro
+      - ./data:/data
