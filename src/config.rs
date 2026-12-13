@@ -3,6 +3,10 @@ use crate::util::{env, env_u64, fatal};
 use serde_json::{json, Value};
 
 pub struct Cfg {
+    /// ACCOUNT_NAME if set. Otherwise main fills it from the OCI API (tenancy name), see `account::resolve`.
+    pub account: String,
+    /// Used only when the OCI API can't give a name: `.env.acc1` -> `acc1`
+    pub account_fallback: String,
     pub region: String,
     pub tenancy: String,
     pub user: String,
@@ -45,11 +49,17 @@ fn source_details(image: &str, boot_size: &str, boot_id: &str, ads: &[String]) -
     }
 }
 
+/// The env file's suffix (`.env.acc1` -> `acc1`) when one was passed as argument.
+fn env_file_suffix(env_file: Option<&str>) -> String {
+    let file = env_file.and_then(|f| std::path::Path::new(f).file_name()?.to_str()).unwrap_or_default();
+    file.strip_prefix(".env.").unwrap_or_default().to_string()
+}
+
 fn parse_ads(s: &str) -> Vec<String> {
     s.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
 }
 
-pub fn load() -> Cfg {
+pub fn load(env_file: Option<&str>) -> Cfg {
     for k in ["OCI_REGION", "OCI_USER_ID", "OCI_TENANCY_ID", "OCI_KEY_FINGERPRINT", "OCI_PRIVATE_KEY_FILENAME", "OCI_SUBNET_ID"] {
         if env(k).is_empty() {
             fatal(format!("thiếu {k}"));
@@ -59,6 +69,8 @@ pub fn load() -> Cfg {
     let source_details = source_details(&env("OCI_IMAGE_ID"), &env("OCI_BOOT_VOLUME_SIZE_IN_GBS"), &env("OCI_BOOT_VOLUME_ID"), &ads)
         .unwrap_or_else(|e| fatal(e));
     Cfg {
+        account: env("ACCOUNT_NAME"),
+        account_fallback: env_file_suffix(env_file),
         region: env("OCI_REGION"),
         tenancy: env("OCI_TENANCY_ID"),
         user: env("OCI_USER_ID"),
@@ -102,6 +114,13 @@ mod tests {
         assert!(source_details("img", "", "bv", &[]).is_err());
         assert!(source_details("", "", "", &[]).is_err());
         assert!(source_details("", "50", "", &[]).is_err());
+    }
+
+    #[test]
+    fn env_file_suffix_fallback() {
+        assert_eq!(env_file_suffix(Some("/cfg/.env.acc1")), "acc1");
+        assert_eq!(env_file_suffix(Some(".env")), "");
+        assert_eq!(env_file_suffix(None), "");
     }
 
     #[test]
