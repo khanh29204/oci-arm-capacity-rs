@@ -1,7 +1,7 @@
 # HANDOFF – tiến độ chuyển `oci-arm-host-capacity` (PHP) sang Rust
 
 Repo gốc (PHP): `khanh29204/oci-arm-host-capacity`. Repo mới (Rust, private): `khanh29204/oci-arm-capacity-rs`.
-Code hiện nằm trên branch `claude/brave-albattani-dd0s9e` (repo mới chưa có `main`).
+Code gốc nằm trên branch `claude/brave-albattani-dd0s9e`; phần Docker/README/workflow nằm trên `claude/project-thread-36hhld` (tách từ nhánh đó). Repo chưa có `main`.
 
 ## Yêu cầu của người dùng (đã chốt)
 1. Repo mới viết bằng Rust, tên do Claude đặt → `oci-arm-capacity-rs`.
@@ -27,15 +27,20 @@ Code hiện nằm trên branch `claude/brave-albattani-dd0s9e` (repo mới chưa
   - 1 unit test cho `backoff` và `is_out_of_capacity`.
 - `cargo build --release` và `cargo test` (1 test) **đều pass**.
 
-## Chưa làm (việc tiếp theo)
-1. Chạy `cargo clippy`, sửa cảnh báo nếu có.
-2. `Dockerfile` multi-stage: `rust:1-alpine` (cài `musl-dev`) build, rồi `alpine:3` + `tzdata ca-certificates`, `WORKDIR /data`, `ENTRYPOINT ["oci-arm-capacity"]`.
-3. `docker-compose.yml`: `restart: unless-stopped`, `env_file: .env`, `environment: OCI_PRIVATE_KEY_FILENAME=/oci/api_key.pem, DATA_DIR=/data, TZ=Asia/Ho_Chi_Minh`, volumes `${OCI_PRIVATE_KEY_FILENAME_HOST:?}:/oci/api_key.pem:ro` và `./data:/data`.
-4. `.env.example`: copy từ repo PHP, thêm `TOO_MANY_REQUESTS_MAX_WAIT`, `RETRY_INTERVAL`, `AD_INTERVAL`, `ERROR_INTERVAL`, `FULL_CHECK_INTERVAL`, `DATA_DIR`, `TELEGRAM_BOT_API_KEY`, `TELEGRAM_USER_ID`.
-5. `.github/workflows/docker-publish.yml`: copy từ repo PHP (build multi-arch amd64/arm64 lên GHCR). Bản arm64 build qua QEMU sẽ chậm.
-6. `README.md` tiếng Việt: cấu hình, chạy, ý nghĩa các biến, cách hoạt động của rate limit.
-7. Test thật với tài khoản OCI (chưa test được vì không có credentials), nhất là phần ký request và tin Telegram.
-8. Hỏi người dùng: có cần đẩy lên `main` hay tạo PR không. Có cần thêm nhãn tài khoản vào tin Telegram khi chạy nhiều tài khoản không (chưa làm, YAGNI).
+## Đã làm thêm (phiên 2026-12-13, nhánh `claude/project-thread-36hhld`)
+- `cargo clippy --all-targets`: không có cảnh báo, không phải sửa gì.
+- `Dockerfile` multi-stage: `rust:1-alpine` + `musl-dev` build (cache lớp dependency riêng), chạy trên `alpine:3` + `ca-certificates tzdata`, `WORKDIR /data`, `ENTRYPOINT ["oci-arm-capacity"]`.
+- `docker-compose.yml`: dùng image `ghcr.io/khanh29204/oci-arm-capacity-rs:latest` (có dòng `build: .` comment sẵn), `restart: unless-stopped`, `env_file: .env`, đặt `OCI_PRIVATE_KEY_FILENAME=/oci/api_key.pem`, `DATA_DIR=/data`, `TZ=Asia/Ho_Chi_Minh`, mount key `:ro` và `./data:/data`.
+- `.env.example`: từ bản PHP, chú thích tiếng Việt, thêm biến Telegram, các biến thời gian chờ và `DATA_DIR`.
+- `.github/workflows/docker-publish.yml`: copy nguyên từ bản PHP (amd64 + arm64 qua QEMU, đẩy GHCR khi push `main` hoặc tag `v*`, PR vào `main` chỉ build).
+- `README.md` tiếng Việt: chuẩn bị key, chạy bằng compose hoặc trực tiếp, nhiều tài khoản, bảng biến môi trường, cách hoạt động, rate limit, gán IP public.
+
+## Chưa làm / chưa kiểm chứng
+1. **Chưa build thử được Docker image**: sandbox không tải được gói Alpine. Lần đầu chạy workflow (hoặc `docker compose up --build`) sẽ là lần kiểm chứng đầu tiên.
+2. Repo chưa có `main` (nhánh mặc định đang là `claude/brave-albattani-dd0s9e`), nên workflow chưa chạy. Cần tạo `main` thì image mới được đẩy lên GHCR với tag `latest`.
+3. Test thật với tài khoản OCI (ký request, ListInstances, LaunchInstance, tin Telegram).
+4. Câu hỏi còn chờ người dùng: (a) gộp vào `main` thế nào (đẩy thẳng hay mở PR); (b) có thêm tên tài khoản vào tin Telegram khi chạy nhiều tài khoản không (chưa làm).
+5. `cargo fmt --check` báo khác biệt (code dùng dòng dài). Chưa format vì không ai yêu cầu.
 
 ## Ghi chú
 - Mạng tạo máy để `assignPublicIp: false`, giống bản PHP.
